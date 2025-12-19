@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% load blog_extras %}
+
+{% block title %}{{ post.title }} - WAKOSTECH{% endblock %}
+
+{% block extra_css %}
+<style>
+    .post-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 10px;
+        margin: 20px 0;
+    }
+
+    .post-content h1, .post-content h2, .post-content h3 {
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .post-content blockquote {
+        border-left: 4px solid var(--primary-color);
+        padding-left: 1rem;
+        margin: 1.5rem 0;
+        font-style: italic;
+        color: var(--secondary-color);
+    }
+
+    .post-content pre {
+        background: #1e293b;
+        color: #f8fafc;
+        padding: 1rem;
+        border-radius: 8px;
+        overflow-x: auto;
+    }
+
+    .post-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+    }
+
+    .post-content table, .post-content th, .post-content td {
+        border: 1px solid #e2e8f0;
+    }
+
+    .post-content th, .post-content td {
+        padding: 0.75rem;
+        text-align: left;
+    }
+
+    .post-content th {
+        background: #f8fafc;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Post Header -->
+            <article class="card mb-4 border-0">
+                {% if post.cover_image %}
+                <img src="{{ post.cover_image.url }}" class="card-img-top rounded" alt="{{ post.title }}" style="max-height: 500px; object-fit: cover;">
+                {% endif %}
+
+                <div class="card-body px-0">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        {% for category in post.categories.all %}
+                        <a href="{% url 'category_posts' category.slug %}" class="badge bg-primary text-decoration-none">{{ category.name }}</a>
+                        {% endfor %}
+                        {% if post.featured %}
+                        <span class="badge bg-warning">Featured</span>
+                        {% endif %}
+                    </div>
+
+                    <h1 class="card-title display-5 fw-bold mb-3">{{ post.title }}</h1>
+
+                    <div class="d-flex flex-wrap align-items-center gap-4 mb-4 text-muted">
+                        <div class="d-flex align-items-center">
+                            <img src="{{ post.author.profile.avatar.url }}" alt="{{ post.author.username }}" class="rounded-circle me-2" width="40" height="40">
+                            <div>
+                                <strong class="d-block">{{ post.author.get_full_name|default:post.author.username }}</strong>
+                                <small>{{ post.created_at|date:"F d, Y" }}</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-3">
+                            <span class="reading-time">
+                                <i class="fas fa-clock me-1"></i>{{ post.content|striptags|reading_time }}
+                            </span>
+                            <span>
+                                <i class="fas fa-eye me-1"></i>{{ post.views }} views
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="post-content">
+                        {{ post.content|safe }}
+                    </div>
+
+                    <!-- Tags -->
+                    {% if post.tags.all %}
+                    <div class="mt-4">
+                        <strong class="text-muted">Tags:</strong>
+                        {% for tag in post.tags.all %}
+                        <span class="badge bg-light text-dark border me-1">#{{ tag.name }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Post Actions -->
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
+                        <div class="d-flex gap-3">
+                            <form method="post" action="{% url 'like_post' post.slug %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger like-btn" data-slug="{{ post.slug }}">
+                                    <i class="{% if user_liked %}fas{% else %}far{% endif %} fa-heart me-1"></i>
+                                    <span class="like-count">{{ post.like_count }}</span> Likes
+                                </button>
+                            </form>
+
+                            <a href="#comments" class="btn btn-outline-primary">
+                                <i class="fas fa-comment me-1"></i>
+                                {{ post.comment_count }} Comments
+                            </a>
+                        </div>
+
+                        {% if user == post.author %}
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{% url 'edit_post' post.slug %}"><i class="fas fa-edit me-2"></i>Edit Post</a></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'delete_post' post.slug %}"><i class="fas fa-trash me-2"></i>Delete Post</a></li>
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+
+            <!-- Author Bio -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <img src="{{ post.author.profile.avatar.url }}" alt="{{ post.author.username }}" class="rounded-circle" width="80" height="80">
+                        </div>
+                        <div class="col">
+                            <h5 class="card-title">{{ post.author.get_full_name|default:post.author.username }}</h5>
+                            <p class="card-text text-muted">{{ post.author.profile.bio|default:"This author hasn't written a bio yet." }}</p>
+                            <div class="d-flex gap-2">
+                                {% if post.author.profile.website %}
+                                <a href="{{ post.author.profile.website }}" class="btn btn-outline-primary btn-sm" target="_blank">
+                                    <i class="fas fa-globe me-1"></i>Website
+                                </a>
+                                {% endif %}
+                                <a href="{% url 'public_profile' post.author.username %}" class="btn btn-primary btn-sm">
+                                    View Profile
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments Section -->
+            <section id="comments" class="mb-5">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">
+                            <i class="fas fa-comments me-2"></i>
+                            Comments ({{ comments.count }})
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if user.is_authenticated %}
+                        <!-- Comment Form -->
+                        <div class="mb-4">
+                            <form method="post">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    {{ comment_form.content }}
+                                </div>
+                                <button type="submit" class="btn btn-primary">Post Comment</button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <a href="{% url 'account_login' %}" class="alert-link">Login</a> to post a comment.
+                        </div>
+                        {% endif %}
+
+                        <!-- Comments List -->
+                        {% for comment in comments %}
+                        <div class="d-flex mb-4 pb-4 border-bottom">
+                            <img src="{{ comment.user.profile.avatar.url }}" alt="{{ comment.user.username }}" class="rounded-circle me-3" width="50" height="50">
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="mb-0">{{ comment.user.get_full_name|default:comment.user.username }}</h6>
+                                        <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                                    </div>
+                                    {% if user == comment.user or user == post.author %}
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary border-0" type="button" data-bs-toggle="dropdown">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            {% if user == comment.user %}
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <p class="mb-0">{{ comment.content }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center py-4">No comments yet. Be the first to comment!</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Related Posts -->
+            {% if related_posts %}
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-link me-2"></i>Related Posts</h5>
+                </div>
+                <div class="card-body">
+                    {% for related_post in related_posts %}
+                    <div class="d-flex mb-3">
+                        {% if related_post.cover_image %}
+                        <img src="{{ related_post.cover_image.url }}" alt="{{ related_post.title }}" class="rounded me-3" width="60" height="60" style="object-fit: cover;">
+                        {% else %}
+                        <div class="rounded me-3 bg-light d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <i class="fas fa-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h6 class="mb-1"><a href="{{ related_post.get_absolute_url }}" class="text-decoration-none">{{ related_post.title|truncatewords:6 }}</a></h6>
+                            <small class="text-muted">{{ related_post.created_at|date:"M d, Y" }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Share Post -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-share-alt me-2"></i>Share This Post</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex gap-2">
+                        <a href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ request.build_absolute_uri|urlencode }}"
+                           class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}"
+                           class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri|urlencode }}"
+                           class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <button class="btn btn-outline-primary btn-sm" onclick="navigator.clipboard.writeText('{{ request.build_absolute_uri }}')">
+                            <i class="fas fa-link"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-folder me-2"></i>Categories</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for category in categories %}
+                        <a href="{% url 'category_posts' category.slug %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            {{ category.name }}
+                            <span class="badge bg-primary rounded-pill">{{ category.post_count }}</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

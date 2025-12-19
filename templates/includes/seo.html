@@ -1,0 +1,37 @@
+{% load static %}
+<!-- Basic Meta Tags -->
+<meta name="description" content="{{ meta_description|default:'Discover amazing articles and tutorials on TechBlog' }}">
+<meta name="keywords" content="{{ meta_keywords|default:'blog, articles, tutorials, technology' }}">
+<meta name="author" content="TechBlog">
+
+<!-- Open Graph Meta Tags -->
+<meta property="og:title" content="{{ meta_title|default:'TechBlog - Modern Blog Platform' }}">
+<meta property="og:description" content="{{ meta_description|default:'Discover amazing articles and tutorials' }}">
+<meta property="og:image" content="{{ meta_image|default:'' }}">
+<meta property="og:url" content="{{ canonical_url|default:'' }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TechBlog">
+
+<!-- Twitter Card Meta Tags -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ meta_title|default:'TechBlog - Modern Blog Platform' }}">
+<meta name="twitter:description" content="{{ meta_description|default:'Discover amazing articles and tutorials' }}">
+<meta name="twitter:image" content="{{ meta_image|default:'' }}">
+
+<!-- Canonical URL -->
+<link rel="canonical" href="{{ canonical_url|default:'' }}">
+
+<!-- Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "TechBlog",
+  "url": "{{ request.scheme }}://{{ request.get_host }}/",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "{{ request.scheme }}://{{ request.get_host }}/posts/?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>

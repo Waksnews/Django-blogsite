@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Results for "{{ query }}" - WAKOSTECH{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Search Header -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="breadcrumb-item active">Search</li>
+                </ol>
+            </nav>
+
+            <div class="text-center">
+                <h1 class="display-5 fw-bold mb-3">Search Results</h1>
+
+                <!-- Search Form -->
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <form method="get" action="{% url 'post_list' %}">
+                            <div class="input-group input-group-lg">
+                                <input type="text" name="q" class="form-control" placeholder="Search posts..." value="{{ query }}">
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <p class="text-muted mt-3">
+                    {% if page_obj.paginator.count == 0 %}
+                    No results found for "{{ query }}"
+                    {% else %}
+                    {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }} found for "{{ query }}"
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Results -->
+    {% if page_obj %}
+    <div class="row">
+        {% for post in page_obj %}
+        <div class="col-lg-6 mb-4">
+            <div class="card post-card h-100">
+                {% if post.cover_image %}
+                <img src="{{ post.cover_image.url }}" class="card-img-top" alt="{{ post.title }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                    <i class="fas fa-image text-muted" style="font-size: 3rem;"></i>
+                </div>
+                {% endif %}
+
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2">
+                        {% for category in post.categories.all %}
+                        <a href="{% url 'category_posts' category.slug %}" class="badge bg-primary text-decoration-none me-1">{{ category.name }}</a>
+                        {% endfor %}
+                    </div>
+
+                    <h5 class="card-title">{{ post.title }}</h5>
+                    <p class="card-text text-muted flex-grow-1">{{ post.description|truncatewords:25 }}</p>
+
+                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                        <div class="d-flex align-items-center">
+                            <img src="{{ post.author.profile.avatar.url }}" alt="{{ post.author.username }}" class="rounded-circle me-2" width="30" height="30">
+                            <small class="text-muted">{{ post.author.username }}</small>
+                        </div>
+                        <small class="text-muted">{{ post.created_at|date:"M d, Y" }}</small>
+                    </div>
+
+                    <a href="{{ post.get_absolute_url }}" class="btn btn-outline-primary mt-3">Read More</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page=1">First</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">Previous</a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">Next</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ page_obj.paginator.num_pages }}">Last</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+        <h3>No results found</h3>
+        <p class="text-muted">We couldn't find any posts matching "{{ query }}"</p>
+        <div class="mt-4">
+            <p class="text-muted mb-3">Suggestions:</p>
+            <ul class="list-unstyled">
+                <li>• Try different keywords</li>
+                <li>• Check for spelling errors</li>
+                <li>• Browse by <a href="{% url 'post_list' %}">all posts</a> or <a href="#categories">categories</a></li>
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
